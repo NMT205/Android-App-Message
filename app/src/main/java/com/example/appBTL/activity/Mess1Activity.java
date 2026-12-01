@@ -25,12 +25,14 @@ import com.example.appBTL.R;
 import com.example.appBTL.adapter.RecentConversionAdapter;
 import com.example.appBTL.listener.ConversionListener;
 import com.example.appBTL.model.ChatMessage;
+import com.example.appBTL.model.Group;
 import com.example.appBTL.model.User;
 import com.example.appBTL.receiver.NetworkReceiver;
 import com.example.appBTL.utility.Constants;
 import com.example.appBTL.utility.PreferenceManager;
 import com.google.android.material.floatingactionbutton.FloatingActionButton;
 import com.google.firebase.firestore.DocumentChange;
+import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.DocumentReference;
 import com.google.firebase.firestore.EventListener;
 import com.google.firebase.firestore.FieldValue;
@@ -48,7 +50,7 @@ public class Mess1Activity extends BaseActivity implements ConversionListener {
     CardView btnProfile, btnLogOut;
     ImageView imgProfile;
     RecyclerView recyclerView;
-    FloatingActionButton btnNewChat;
+    FloatingActionButton btnNewChat, btnNewGroup;
     ProgressBar progressBar;
     EditText inputSearch;
     NetworkReceiver networkReceiver;
@@ -74,6 +76,7 @@ public class Mess1Activity extends BaseActivity implements ConversionListener {
         btnLogOut=findViewById(R.id.imgLogOut);
         imgProfile=findViewById(R.id.imgProfile);
         btnNewChat=findViewById(R.id.btnNewChat);
+        btnNewGroup=findViewById(R.id.btnNewGroup);
         progressBar=findViewById(R.id.progressBar4);
         recyclerView=findViewById(R.id.conversationRecyclerView);
         init();
@@ -111,6 +114,8 @@ public class Mess1Activity extends BaseActivity implements ConversionListener {
                         .show();
             }
         });
+        btnNewGroup.setOnClickListener(v ->
+                startActivity(new Intent(Mess1Activity.this, CreateGroupActivity.class)));
         btnNewChat.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -177,7 +182,7 @@ public class Mess1Activity extends BaseActivity implements ConversionListener {
                     for(int i=0;i<conversation.size();i++){
                         String senderId=documentChange.getDocument().getString(Constants.KEY_SENDER_ID);
                         String receiverId=documentChange.getDocument().getString(Constants.KEY_RECEIVER_ID);
-                        if(conversation.get(i).senderId.equals(senderId) && conversation.get(i).receiverId.equals(receiverId)){
+                        if(!conversation.get(i).isGroup && conversation.get(i).senderId.equals(senderId) && conversation.get(i).receiverId.equals(receiverId)){
                             conversation.get(i).message=documentChange.getDocument().getString(Constants.KEY_LAST_MESSAGE);
                             conversation.get(i).dateObject=documentChange.getDocument().getDate(Constants.KEY_TIMESTAMP);
                             break;
@@ -197,6 +202,66 @@ public class Mess1Activity extends BaseActivity implements ConversionListener {
                 .whereEqualTo(Constants.KEY_SENDER_ID, preferenceManager.getString(Constants.KEY_USER_ID)).addSnapshotListener(eventListener);
         database.collection(Constants.KEY_COLLECTION_CONVERSATION)
                 .whereEqualTo(Constants.KEY_RECEIVER_ID, preferenceManager.getString(Constants.KEY_USER_ID)).addSnapshotListener(eventListener);
+        // các nhóm mà mình là thành viên
+        database.collection(Constants.KEY_COLLECTION_GROUPS)
+                .whereArrayContains(Constants.KEY_MEMBERS, preferenceManager.getString(Constants.KEY_USER_ID))
+                .addSnapshotListener(groupListener);
+    }
+
+    private void fillGroupItem(ChatMessage m, Group g, DocumentSnapshot doc){
+        m.isGroup = true;
+        m.groupId = g.id;
+        m.group = g;
+        m.conversionId = g.id;
+        m.conversionName = g.name;
+        m.conversionImg = g.image;
+        String last = doc.getString(Constants.KEY_LAST_MESSAGE);
+        String who = doc.getString(Constants.KEY_LAST_SENDER_NAME);
+        m.message = (who != null && !who.isEmpty()) ? who + ": " + last : last;
+        java.util.Date t = doc.getDate(Constants.KEY_TIMESTAMP);
+        m.dateObject = t != null ? t : new java.util.Date();
+    }
+
+    private final EventListener<QuerySnapshot> groupListener=(value, error)->{
+        if(error!=null || value==null){
+            return;
+        }
+        for(DocumentChange change: value.getDocumentChanges()){
+            Group g = Group.fromSnapshot(change.getDocument());
+            if(change.getType()==DocumentChange.Type.ADDED){
+                ChatMessage m = new ChatMessage();
+                fillGroupItem(m, g, change.getDocument());
+                conversation.add(m);
+                conversationFull.add(m);
+            } else if(change.getType()==DocumentChange.Type.MODIFIED){
+                for(ChatMessage m: conversationFull){
+                    if(m.isGroup && g.id.equals(m.groupId)){
+                        fillGroupItem(m, g, change.getDocument());
+                        break;
+                    }
+                }
+            } else if(change.getType()==DocumentChange.Type.REMOVED){
+                // bị xoá hoặc mình đã rời nhóm
+                for(int i=conversationFull.size()-1;i>=0;i--){
+                    ChatMessage m = conversationFull.get(i);
+                    if(m.isGroup && g.id.equals(m.groupId)){
+                        conversationFull.remove(i);
+                        conversation.remove(m);
+                    }
+                }
+            }
+        }
+        Collections.sort(conversation, (a, b)->b.dateObject.compareTo(a.dateObject));
+        conversionAdapter.notifyDataSetChanged();
+        recyclerView.setVisibility(View.VISIBLE);
+        progressBar.setVisibility(View.GONE);
+    };
+
+    @Override
+    public void onGroupClicked(Group group) {
+        Intent intent = new Intent(Mess1Activity.this, GroupChatActivity.class);
+        intent.putExtra(Constants.KEY_GROUP, group);
+        startActivity(intent);
     }
 
     @Override

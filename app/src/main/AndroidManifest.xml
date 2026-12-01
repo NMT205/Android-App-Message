@@ -20,6 +20,10 @@
         <activity
             android:name=".activity.ChatActivity"
             android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".activity.CreateGroupActivity" />
+        <activity
+            android:name=".activity.GroupChatActivity"
+            android:windowSoftInputMode="adjustResize" />
         <activity android:name=".activity.SignUpActivity1" />
         <activity android:name=".activity.SignUpActivity2" />
         <activity android:name=".activity.AvatarActivity" />

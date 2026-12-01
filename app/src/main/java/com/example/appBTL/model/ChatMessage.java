@@ -8,4 +8,10 @@ public class ChatMessage {
     public Date dateObject;
     public String conversionId, conversionName, conversionImg;
     public String conversionPhone, conversionEmail, conversionDate;
+
+    // ----- Nhóm nhắn tin -----
+    public boolean isGroup = false;
+    public String groupId;
+    public String senderName;
+    public Group group;
 }

@@ -25,4 +25,13 @@ public class Constants {
     public static final String KEY_RECEIVER_IMAGE = "receiverImage";
     public static final String KEY_LAST_MESSAGE = "lastMessage";
     public static final String KEY_AVAILABILITY = "availability";
+
+    // ----- Nhóm nhắn tin -----
+    public static final String KEY_COLLECTION_GROUPS = "groups";
+    public static final String KEY_GROUP_ID = "groupId";
+    public static final String KEY_GROUP_NAME = "groupName";
+    public static final String KEY_GROUP = "group";
+    public static final String KEY_MEMBERS = "members";
+    public static final String KEY_CREATED_BY = "createdBy";
+    public static final String KEY_LAST_SENDER_NAME = "lastSenderName";
 }

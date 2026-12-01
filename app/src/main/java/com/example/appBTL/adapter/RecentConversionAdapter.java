@@ -11,6 +11,7 @@ import android.view.ViewGroup;
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.example.appBTL.R;
 import com.example.appBTL.databinding.ItemContainerRecentBinding;
 import com.example.appBTL.listener.ConversionListener;
 import com.example.appBTL.model.ChatMessage;
@@ -56,9 +57,23 @@ public class RecentConversionAdapter extends RecyclerView.Adapter<RecentConversi
             binding=itemContainerRecentBinding;
         }
         void setData(ChatMessage chatMessage){
-                binding.imgProfile3.setImageBitmap(getConversionImg(chatMessage.conversionImg));
+            if(chatMessage.isGroup){
+                if(chatMessage.conversionImg != null){
+                    binding.imgProfile3.setPadding(0, 0, 0, 0);
+                    binding.imgProfile3.setImageBitmap(getConversionImg(chatMessage.conversionImg));
+                } else {
+                    binding.imgProfile3.setPadding(12, 12, 12, 12);
+                    binding.imgProfile3.setImageResource(R.drawable.ic_group);
+                }
                 binding.txtNameUser2.setText(chatMessage.conversionName);
                 binding.txtRecentMess.setText(chatMessage.message);
+                binding.getRoot().setOnClickListener(v -> conversionListener.onGroupClicked(chatMessage.group));
+                return;
+            }
+            binding.imgProfile3.setPadding(0, 0, 0, 0);
+            binding.imgProfile3.setImageBitmap(getConversionImg(chatMessage.conversionImg));
+            binding.txtNameUser2.setText(chatMessage.conversionName);
+            binding.txtRecentMess.setText(chatMessage.message);
             binding.getRoot().setOnClickListener(v -> {
                 FirebaseFirestore db = FirebaseFirestore.getInstance();
                 db.collection(Constants.KEY_COLLECTION_USERS)

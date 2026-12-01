@@ -13,11 +13,23 @@ import com.example.appBTL.databinding.ItemContainerSentMessageBinding;
 import com.example.appBTL.model.ChatMessage;
 
 import java.util.List;
+import java.util.Map;
 
 public class ChatAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
     private final List<ChatMessage> chatMessages;
     private final Bitmap receiverProfileImg;
     private String senderId;
+
+    // Chế độ nhóm: hiện tên + avatar của từng người gửi
+    private boolean groupMode = false;
+    private Map<String, String> memberNames;
+    private Map<String, Bitmap> memberAvatars;
+
+    public void setGroupMode(Map<String, String> names, Map<String, Bitmap> avatars) {
+        this.groupMode = true;
+        this.memberNames = names;
+        this.memberAvatars = avatars;
+    }
 
     public static int VIEW_TYPE_SENT=1;
     public static int VIEW_TYPE_RECEIVED=2;
@@ -52,7 +64,13 @@ public class ChatAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
             ((SentMessageViewHolder) holder).setData(chatMessages.get(position));
         }
         else {
-            ((ReceivedMessageHolder) holder).setData(chatMessages.get(position), receiverProfileImg);
+            ChatMessage m = chatMessages.get(position);
+            if (groupMode) {
+                String name = m.senderName != null ? m.senderName : memberNames.get(m.senderId);
+                ((ReceivedMessageHolder) holder).setData(m, memberAvatars.get(m.senderId), true, name);
+            } else {
+                ((ReceivedMessageHolder) holder).setData(m, receiverProfileImg, false, null);
+            }
         }
     }
 
@@ -101,7 +119,13 @@ public class ChatAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
             super(itemContainerReceivedMessageBinding.getRoot());
             binding=itemContainerReceivedMessageBinding;
         }
-        void setData(ChatMessage chatMessage, Bitmap receiverProfileImg){
+        void setData(ChatMessage chatMessage, Bitmap receiverProfileImg, boolean showSenderName, String senderName){
+            if(showSenderName){
+                binding.txtSenderName1.setVisibility(View.VISIBLE);
+                binding.txtSenderName1.setText(senderName != null ? senderName : "");
+            } else {
+                binding.txtSenderName1.setVisibility(View.GONE);
+            }
             if(chatMessage.image != null){
                 binding.imgMessage1.setVisibility(View.VISIBLE);
                 binding.txtMessage1.setVisibility(View.GONE);
