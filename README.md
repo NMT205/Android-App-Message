@@ -106,4 +106,6 @@ Dự án phục vụ mục đích học tập, một số phần được giữ 
 
 ## Tác giả
 
-[NMT205](https://github.com/NMT205)
+Ngô Minh Tuấn
+
+Repository: [NMT205](https://github.com/NMT205)
